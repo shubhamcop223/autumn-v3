@@ -32,10 +32,18 @@ DEFAULT_TEMPLATES = [
  ('MIBG · Standard','MIBG Scan','Not applicable','Document radioiodinated MIBG activity, acquisition timing and scan coverage.','[Describe verified uptake distribution and localization.]',['Summarize verified MIBG findings: [TEXT].']),
  ('Other · Blank','Other','Not specified','[Enter the verified procedure.]','[Enter findings based on the actual study.]',['[Enter the clinical impression.]'])]
 
+class _Connection(sqlite3.Connection):
+    """Commit/rollback as usual, then release the OS file handle deterministically."""
+    def __exit__(self, exc_type, exc_value, traceback):
+        try:
+            return super().__exit__(exc_type, exc_value, traceback)
+        finally:
+            self.close()
+
 def connect():
     DATA.mkdir(parents=True,exist_ok=True)
     FILES.mkdir(parents=True,exist_ok=True)
-    c=sqlite3.connect(DB)
+    c=sqlite3.connect(DB, factory=_Connection)
     c.row_factory=sqlite3.Row
     c.execute('PRAGMA foreign_keys=ON')
     c.execute('PRAGMA busy_timeout=3000')

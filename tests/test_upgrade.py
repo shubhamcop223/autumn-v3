@@ -103,3 +103,21 @@ def test_ai_requires_config_and_validates_result(tmp_path,monkeypatch):
         return Response()
     monkeypatch.setattr(ai_tools.requests,'post',post)
     assert ai_tools.summarize(p)['indication']=='Fictional history'
+
+
+def test_database_context_closes_and_preserves_transactions(app):
+    import sqlite3
+    committed=store.connect()
+    with committed as c:
+        c.execute('CREATE TABLE cleanup_test(value INTEGER)')
+        c.execute('INSERT INTO cleanup_test VALUES(1)')
+    with pytest.raises(sqlite3.ProgrammingError):
+        committed.execute('SELECT 1')
+    rolled_back=store.connect()
+    with pytest.raises(ValueError):
+        with rolled_back as c:
+            c.execute('INSERT INTO cleanup_test VALUES(2)')
+            raise ValueError('Force transaction rollback')
+    with pytest.raises(sqlite3.ProgrammingError):
+        rolled_back.execute('SELECT 1')
+    assert store.rows('SELECT value FROM cleanup_test')==[{'value':1}]
