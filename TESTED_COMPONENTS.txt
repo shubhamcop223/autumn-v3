@@ -1,0 +1,22 @@
+AUTUMN V3 TEST NOTES — 2026-10-19
+
+PASSED (automated local checks):
+- Python source compiles (AST/bytecode)
+- SQLite schema, template seed, fictional repeat visits
+- Duplicate visit and NM identity mismatch rejection
+- Structured report save, revision history and approval lock
+- Report checklist numeric validation
+- Word DOCX generation, section parsing, corrected-document diff
+- Word correction staging requiring re-review
+- Custom placeholder template DOCX generation
+- Mobile localhost HTML GET
+- User guide / sample report rendered and visually inspected
+
+NOT TESTED IN THIS ENVIRONMENT:
+- Windows PySide6 graphical launch, focus, scrolling, file dialogs, fonts
+  (PySide6 unavailable in this runtime; earlier versions ran on user's Windows PC).
+- GE Xeleris 4.0 export compatibility (requires de-identified representative samples)
+- OCR, AI clinical drafting, Android APK, secure real user authentication
+- Institution-specific regulatory and clinical validation
+
+Use only synthetic records and examine outputs manually.

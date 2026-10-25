@@ -1,0 +1,30 @@
+name: Build Windows installer
+on:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Inno Setup
+        shell: powershell
+        run: choco install innosetup --yes --no-progress
+      - name: Build and run core self-test
+        shell: powershell
+        run: ./packaging/build-windows.ps1
+      - name: Check server executable
+        shell: powershell
+        run: |
+          ./dist/AutumnServer/AutumnServer.exe --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ./dist/AutumnDICOM/AutumnDICOM.exe --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Autumn-Windows-Installer
+          path: dist/installer/*.exe
