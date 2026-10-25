@@ -26,7 +26,16 @@ jobs:
           }
       - name: Build and run core self-test
         shell: powershell
-        run: ./packaging/build-windows.ps1
+        run: |
+          cmd /c "powershell -NoProfile -ExecutionPolicy Bypass -File packaging\build-windows.ps1 > windows-build.log 2>&1"
+          $BuildExit = $LASTEXITCODE
+          Get-Content windows-build.log
+          if ($BuildExit -ne 0) {
+            $Details = (Get-Content windows-build.log -Tail 50) -join "`n"
+            $Details = $Details.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
+            Write-Output "::error title=Windows build diagnostic::$Details"
+            exit $BuildExit
+          }
       - name: Install and test packaged applications
         shell: powershell
         run: ./packaging/test-windows.ps1
