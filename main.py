@@ -843,6 +843,11 @@ def main():
     app.setStyle('Fusion')
     app.setFont(QFont('Segoe UI',10))
     w=Autumn();w.show()
+    if '--smoke-test' in sys.argv:
+        app.processEvents()
+        assert w.stack.count()==9, 'Expected all nine desktop pages'
+        w.close()
+        return 0
     return app.exec()
 
 if __name__=='__main__':

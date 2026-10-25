@@ -1,9 +1,15 @@
 name: Build Windows installer
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/windows-build.yml'
+      - 'packaging/**'
 jobs:
   build:
     runs-on: windows-latest
+    timeout-minutes: 45
     permissions:
       contents: read
     steps:
@@ -13,18 +19,29 @@ jobs:
           python-version: '3.12'
       - name: Install Inno Setup
         shell: powershell
-        run: choco install innosetup --yes --no-progress
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - name: Build and run core self-test
         shell: powershell
         run: ./packaging/build-windows.ps1
-      - name: Check server executable
+      - name: Install and test packaged applications
         shell: powershell
-        run: |
-          ./dist/AutumnServer/AutumnServer.exe --help
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          ./dist/AutumnDICOM/AutumnDICOM.exe --help
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - uses: actions/upload-artifact@v4
+        run: ./packaging/test-windows.ps1
+      - name: Upload installer and checksum
+        uses: actions/upload-artifact@v4
         with:
           name: Autumn-Windows-Installer
-          path: dist/installer/*.exe
+          path: |
+            dist/installer/Autumn-Setup-4.0.exe
+            dist/installer/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 90
+      - name: Download instructions
+        shell: powershell
+        run: |
+          "## Windows installer" >> $env:GITHUB_STEP_SUMMARY
+          "Download **Autumn-Windows-Installer** from the Artifacts section of this run, extract the ZIP, and double-click **Autumn-Setup-4.0.exe**." >> $env:GITHUB_STEP_SUMMARY
+          "The unsigned development installer includes the desktop preview, server and DICOM utilities. It does not configure shared access or AI credentials." >> $env:GITHUB_STEP_SUMMARY
